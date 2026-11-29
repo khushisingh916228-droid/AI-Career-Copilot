@@ -140,11 +140,11 @@ def get_ira_greeting(mode, subject):
 
 def extract_score(feedback_text):
     """Extracts the number from 'Overall Score: X/10' (or the older 'Score: X/10') in the feedback text"""
-    match = re.search(r"Overall Score:\s*(\d+(?:\.\d+)?)\s*/\s*10", feedback_text)
+    match = re.search(r"Overall\s*Score[^0-9]{0,8}(\d+(?:\.\d+)?)\s*/\s*10", feedback_text, re.I)
     if match:
         return float(match.group(1))
-    # Backward-compatible fallback (purana format)
-    match = re.search(r"Score:\s*(\d+(?:\.\d+)?)\s*/\s*10", feedback_text)
+    # Backward-compatible fallback (older format)
+    match = re.search(r"Score[^0-9]{0,8}(\d+(?:\.\d+)?)\s*/\s*10", feedback_text, re.I)
     if match:
         return float(match.group(1))
     return None

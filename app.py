@@ -991,7 +991,8 @@ elif page == "history":
                 if st.toggle(tr("Show details", current_lang), key=f"det_{r['id']}"):
                     for i, it in enumerate(d.get("items", [])):
                         st.markdown(f"**{i + 1}. {tr(it.get('question', ''), current_lang)}**")
-                        st.write(f"{tr('Score', current_lang)}: {it.get('score')}/10")
+                        sc = it.get("score")
+                        st.write(f"{tr('Score', current_lang)}: " + (f"{sc}/10" if sc is not None else "-"))
                         if it.get("feedback"):
                             st.write(tr(it["feedback"], current_lang))
                         st.markdown("---")

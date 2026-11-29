@@ -86,7 +86,10 @@ def _translate_with_llm(text, target_language):
         "Keep emojis, numbers, code, and technical terms (AI, SQL, API, PDF) unchanged. "
         "Return ONLY the translation, with no quotes and no explanation.\n\n" + text
     )
-    return ask_llm(prompt, temperature=0.2)
+    out = ask_llm(prompt, temperature=0.2).strip()
+    if len(out) > 6 * len(text) + 40:
+        raise ValueError("translation looks wrong")
+    return out
 
 def translate_smart(text, target_language):
     """Google Translate first. If Google blocks us, skip it for 5 minutes and use the LLM instead.
