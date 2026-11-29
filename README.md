@@ -15,7 +15,7 @@ An AI-powered career platform that helps students and freshers check how ready t
 ## Features
 
 - Login and signup (passwords are stored as SHA-256 hashes)
-- 12 interface languages: English, Hindi, Punjabi, Bhojpuri, Marathi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Urdu
+- 12 interface languages: English, Hindi, Punjabi
 - Voice: questions are read aloud automatically, and answers can be spoken using the mic
 - Home dashboard with career readiness progress and quick access to every module
 
