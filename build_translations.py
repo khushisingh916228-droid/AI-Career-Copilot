@@ -22,6 +22,13 @@ for node in ast.walk(tree):
             and isinstance(node.args[0], ast.Constant)
             and isinstance(node.args[0].value, str)):
         strings.add(node.args[0].value)
+for node in ast.walk(tree):
+    if isinstance(node, ast.Assign) and any(isinstance(tg, ast.Name) and tg.id in ("policy", "hist_labels") for tg in node.targets):
+        parts = node.value.values if isinstance(node.value, ast.Dict) else [node.value]
+        for part in parts:
+            for sub in ast.walk(part):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                    strings.add(sub.value)
 strings = sorted(strings)
 print("fixed strings found:", len(strings))
 
