@@ -1056,7 +1056,7 @@ elif page == "account":
                     st.rerun()
 
 elif page == "privacy":
-    CONTACT_EMAIL = "ACTUAL@EMAIL"  # TODO: replace with your real contact email
+    CONTACT_EMAIL = "singhvkhu7040@gmail.com"
     st.title("\U0001F512 " + tr("Privacy Policy", current_lang))
     st.caption(tr("Last updated: 28 November 2026", current_lang))
 
