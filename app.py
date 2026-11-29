@@ -33,6 +33,8 @@ def login_gate():
     if not st.session_state.logged_in:
         st.title("\U0001F3AF AI Career Copilot")
         st.write("Log in or create a new account.")
+        if st.session_state.pop("account_deleted", False):
+            st.success("Your account and all saved data have been deleted.")
 
         tab1, tab2 = st.tabs(["\U0001F510 Login", "\U0001F195 Sign Up"])
 
@@ -54,6 +56,8 @@ def login_gate():
             new_email = st.text_input("Email", key="signup_email")
             new_pass = st.text_input("New password (8+ characters, letters and digits)", type="password", key="signup_pass")
             new_pass2 = st.text_input("Confirm password", type="password", key="signup_pass2")
+            with st.expander("What we store (short privacy summary)"):
+                st.write("We store your email and a hashed password. Your resume and your interview answers are never stored. Results are saved only when you click Save to my history, and only you can see them. You can delete any result, or your whole account, at any time. The full policy is in the Privacy Policy page inside the app.")
             if st.button("Sign Up"):
                 if not new_email or not new_pass:
                     st.warning("Please enter both email and password.")
@@ -83,6 +87,8 @@ TRANSLATIONS = {
         "skillgap": "🧠 Skill Gap",
         "career": "📊 Career Insights",
         "history": "\U0001F4DA My History",
+        "account": "\U0001F464 Account",
+        "privacy": "\U0001F512 Privacy Policy",
         "welcome": "Welcome to AI Career Copilot 🎯",
         "welcome_sub": "Select any module from the sidebar.",
     },
@@ -95,6 +101,8 @@ TRANSLATIONS = {
         "skillgap": "🧠 स्किल गैप",
         "career": "📊 करियर इनसाइट्स",
         "history": "\U0001F4DA \u092e\u0947\u0930\u093e \u0907\u0924\u093f\u0939\u093e\u0938",
+        "account": "\U0001F464 \u0916\u093e\u0924\u093e",
+        "privacy": "\U0001F512 \u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0928\u0940\u0924\u093f",
         "welcome": "एआई करियर कोपायलट में स्वागत है 🎯",
         "welcome_sub": "साइडबार से कोई भी मॉड्यूल चुनो।",
     },
@@ -107,6 +115,8 @@ TRANSLATIONS = {
         "skillgap": "🧠 ਸਕਿੱਲ ਗੈਪ",
         "career": "📊 ਕਰੀਅਰ ਇਨਸਾਈਟਸ",
         "history": "\U0001F4DA \u0a2e\u0a47\u0a30\u0a3e \u0a07\u0a24\u0a3f\u0a39\u0a3e\u0a38",
+        "account": "\U0001F464 \u0a16\u0a3e\u0a24\u0a3e",
+        "privacy": "\U0001F512 \u0a17\u0a4b\u0a2a\u0a28\u0a40\u0a2f\u0a24\u0a3e \u0a28\u0a40\u0a24\u0a40",
         "welcome": "ਏਆਈ ਕਰੀਅਰ ਕੋਪਾਇਲਟ ਵਿੱਚ ਸੁਆਗਤ ਹੈ 🎯",
         "welcome_sub": "ਸਾਈਡਬਾਰ ਤੋਂ ਕੋਈ ਵੀ ਮੋਡਿਊਲ ਚੁਣੋ।",
     },
@@ -282,7 +292,7 @@ st.sidebar.markdown("---")
 if "nav_target" in st.session_state:
     st.session_state["current_page"] = st.session_state.pop("nav_target")
 
-page_ids = ["home", "resume", "interview", "skillgap", "career", "history"]
+page_ids = ["home", "resume", "interview", "skillgap", "career", "history", "account", "privacy"]
 page = st.sidebar.radio(t("nav_label"), page_ids, format_func=lambda pid: t(pid), key="current_page")
 
 st.sidebar.markdown("---")
@@ -1015,3 +1025,77 @@ elif page == "history":
             elif st.button(tr("Delete", current_lang), key=f"del_{r['id']}"):
                 st.session_state["pending_delete"] = r["id"]
                 st.rerun()
+
+elif page == "account":
+    st.title("\U0001F464 " + tr("Account", current_lang))
+    st.write(f"**{tr('Email', current_lang)}:** {st.session_state.get('user_email', '-')}")
+
+    st.markdown("---")
+    st.subheader(tr("Delete my account", current_lang))
+    st.warning(tr("This permanently deletes your account and every result saved in My History. It cannot be undone.", current_lang))
+
+    del_pass = st.text_input(tr("Enter your password to confirm", current_lang), type="password", key="del_pass")
+    del_sure = st.checkbox(tr("I understand this cannot be undone", current_lang), key="del_sure")
+
+    if st.button(tr("Delete my account", current_lang), key="del_account_btn"):
+        if not del_pass or not del_sure:
+            st.error(tr("Please enter your password and tick the checkbox.", current_lang))
+        else:
+            ok, msg, _chk = auth_client.sign_in(st.session_state.get("user_email", ""), del_pass)
+            if not ok:
+                st.error(tr("Incorrect password.", current_lang))
+            else:
+                try:
+                    st.session_state["sb_client"].rpc("delete_my_account").execute()
+                except Exception:
+                    st.error(tr("Could not delete the account. Please try again.", current_lang))
+                else:
+                    auth_client.sign_out(st.session_state.get("sb_client"))
+                    st.session_state.clear()
+                    st.session_state["account_deleted"] = True
+                    st.rerun()
+
+elif page == "privacy":
+    CONTACT_EMAIL = "ACTUAL@EMAIL"  # TODO: replace with your real contact email
+    st.title("\U0001F512 " + tr("Privacy Policy", current_lang))
+    st.caption(tr("Last updated: 28 November 2026", current_lang))
+
+    policy = [
+        ("About this app", [
+            "AI Career Copilot is a student project that helps you check how ready you are for a job.",
+        ]),
+        ("What we store", [
+            "Your email address and password. The password is hashed by our login provider (Supabase), so nobody, including the app owner, can read it.",
+            "Results you choose to save with the Save to my history button: resume match score, matched and missing skills, recommendations, skill gap results, and interview questions with their scores and Ira's feedback. The feedback may quote parts of your answer.",
+        ]),
+        ("What we do not store", [
+            "Your resume file or its text.",
+            "The job description you paste.",
+            "The answers you type or speak in interviews.",
+            "Audio recordings.",
+        ]),
+        ("Who can see your data", [
+            "Only you can see your saved results. The database enforces this with row-level security.",
+            "The app owner can see how many accounts exist and their email addresses, and has technical administrator access to the database for maintenance and support.",
+        ]),
+        ("Third-party services", [
+            "Interview questions, feedback and some translations are generated by Groq and Google Gemini. Your interview answers are sent to them to be evaluated, but this app does not store them.",
+            "Translations and the Listen button use Google Translate and Google text-to-speech. The Speak button sends your voice to Google speech recognition.",
+            "Your resume is analysed inside this app and is not sent to these services.",
+        ]),
+        ("Where your data is stored", [
+            "Accounts and saved results are stored in Supabase, in the Mumbai (India) region.",
+        ]),
+        ("Your choices", [
+            "Nothing is saved unless you click Save to my history.",
+            "You can delete any saved result in My History.",
+            "You can delete your account in Account. This permanently deletes your account and all of your saved results.",
+        ]),
+    ]
+    for heading, items in policy:
+        st.markdown("### " + tr(heading, current_lang))
+        for item in items:
+            st.markdown("- " + tr(item, current_lang))
+
+    st.markdown("### " + tr("Contact", current_lang))
+    st.write(tr("For questions or data requests, write to:", current_lang) + " " + CONTACT_EMAIL)
