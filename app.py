@@ -89,6 +89,7 @@ TRANSLATIONS = {
         "history": "\U0001F4DA My History",
         "account": "\U0001F464 Account",
         "privacy": "\U0001F512 Privacy Policy",
+        "admin": "\U0001F4C8 Admin",
         "welcome": "Welcome to AI Career Copilot 🎯",
         "welcome_sub": "Select any module from the sidebar.",
     },
@@ -103,6 +104,7 @@ TRANSLATIONS = {
         "history": "\U0001F4DA \u092e\u0947\u0930\u093e \u0907\u0924\u093f\u0939\u093e\u0938",
         "account": "\U0001F464 \u0916\u093e\u0924\u093e",
         "privacy": "\U0001F512 \u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0928\u0940\u0924\u093f",
+        "admin": "\U0001F4C8 \u090f\u0921\u092e\u093f\u0928",
         "welcome": "एआई करियर कोपायलट में स्वागत है 🎯",
         "welcome_sub": "साइडबार से कोई भी मॉड्यूल चुनो।",
     },
@@ -117,6 +119,7 @@ TRANSLATIONS = {
         "history": "\U0001F4DA \u0a2e\u0a47\u0a30\u0a3e \u0a07\u0a24\u0a3f\u0a39\u0a3e\u0a38",
         "account": "\U0001F464 \u0a16\u0a3e\u0a24\u0a3e",
         "privacy": "\U0001F512 \u0a17\u0a4b\u0a2a\u0a28\u0a40\u0a2f\u0a24\u0a3e \u0a28\u0a40\u0a24\u0a40",
+        "admin": "\U0001F4C8 \u0a10\u0a21\u0a2e\u0a3f\u0a28",
         "welcome": "ਏਆਈ ਕਰੀਅਰ ਕੋਪਾਇਲਟ ਵਿੱਚ ਸੁਆਗਤ ਹੈ 🎯",
         "welcome_sub": "ਸਾਈਡਬਾਰ ਤੋਂ ਕੋਈ ਵੀ ਮੋਡਿਊਲ ਚੁਣੋ।",
     },
@@ -293,6 +296,13 @@ if "nav_target" in st.session_state:
     st.session_state["current_page"] = st.session_state.pop("nav_target")
 
 page_ids = ["home", "resume", "interview", "skillgap", "career", "history", "account", "privacy"]
+if "is_admin" not in st.session_state:
+    try:
+        st.session_state["is_admin"] = bool(st.session_state["sb_client"].rpc("is_admin").execute().data)
+    except Exception:
+        st.session_state["is_admin"] = False
+if st.session_state["is_admin"]:
+    page_ids.append("admin")
 page = st.sidebar.radio(t("nav_label"), page_ids, format_func=lambda pid: t(pid), key="current_page")
 
 st.sidebar.markdown("---")
@@ -1099,3 +1109,56 @@ elif page == "privacy":
 
     st.markdown("### " + tr("Contact", current_lang))
     st.write(tr("For questions or data requests, write to:", current_lang) + " " + CONTACT_EMAIL)
+
+elif page == "admin":
+    import re as _re
+    from datetime import datetime, timezone, timedelta
+
+    if not st.session_state.get("is_admin"):
+        st.error("Not allowed.")
+        st.stop()
+
+    st.title("\U0001F4C8 Admin")
+    st.caption("Counts and account emails only. Passwords, resumes, interview answers and saved results are never shown here.")
+
+    try:
+        admin_rows = st.session_state["sb_client"].rpc("admin_user_stats").execute().data or []
+    except Exception:
+        admin_rows = []
+        st.error("Could not load the user list.")
+
+    def _parse_ts(value):
+        if not value:
+            return None
+        try:
+            return datetime.fromisoformat(_re.sub(r"\.\d+", "", str(value)).replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    now_utc = datetime.now(timezone.utc)
+    last_seen = [_parse_ts(r.get("last_sign_in_at")) for r in admin_rows]
+    joined = [_parse_ts(r.get("created_at")) for r in admin_rows]
+    active_1h = sum(1 for d in last_seen if d and now_utc - d <= timedelta(hours=1))
+    active_24h = sum(1 for d in last_seen if d and now_utc - d <= timedelta(hours=24))
+    new_7d = sum(1 for d in joined if d and now_utc - d <= timedelta(days=7))
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Registered users", len(admin_rows))
+    m2.metric("Logged in, last hour", active_1h)
+    m3.metric("Logged in, last 24 hours", active_24h)
+    m4.metric("New in last 7 days", new_7d)
+
+    MASK = "\u2022" * 8
+    table = []
+    for r, j, s in zip(admin_rows, joined, last_seen):
+        table.append({
+            "Email": r.get("email"),
+            "Password": MASK,
+            "Signed up (UTC)": j.strftime("%Y-%m-%d %H:%M") if j else "-",
+            "Last login (UTC)": s.strftime("%Y-%m-%d %H:%M") if s else "-",
+        })
+    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.caption("Passwords are hashed by the login provider, so nobody, including the app owner, can read them. The Password column is only a mask.")
+    st.caption("Logged in counts use each user's last password login time. The exact number of people online right now is not available.")
+    if st.button("Refresh", key="admin_refresh"):
+        st.rerun()
