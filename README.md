@@ -1,6 +1,6 @@
-﻿# AI Career Copilot
+# AI Career Copilot
 
-An AI-powered career platform that helps students and freshers check how ready they are for a job. It combines resume analysis, skill gap detection, mock interviews and a combined readiness score, with support for 12 languages and voice.
+An AI-powered career platform that helps students and freshers check how ready they are for a job. It combines resume analysis, skill gap detection, mock interviews and one combined readiness score. The app interface works in English, Hindi and Punjabi, and each user has a private account.
 
 ## Modules
 
@@ -8,74 +8,103 @@ An AI-powered career platform that helps students and freshers check how ready t
 |---|---|
 | Resume Analyzer | Upload a PDF resume and paste a job description to get a match score, matched and missing skills, and a rule-based recommendation |
 | Skill Gap | Compares your resume skills with a target role and lists missing skills by priority (high, medium, low) with learn and practice suggestions |
-| Mock Interview Bot | AI interviewer "Ira" with 3 modes: Personalized (based on your skill gap), Role-Based (by role and difficulty) and Adaptive (topic adjusts to your answers). Gives feedback and a score for each answer |
+| Mock Interview Bot | AI interviewer "Ira" with 3 modes: Personalized (based on your skill gap), Role-Based (10 questions for a role) and Adaptive (difficulty follows your answers). Gives feedback and a score for every answer |
 | Career Insights | Combines resume score, skill gap match and interview average into one overall career readiness score |
-| Multilingual Layer | Translation, text-to-speech and speech-to-text across the whole app |
+| My History | Results you chose to save, with filters and delete |
+| Account and Privacy Policy | Delete your account and all saved data, and read what the app stores |
+| Admin (owner only) | User counts and account emails. Never shows passwords, resumes or results |
 
 ## Features
 
-- Login and signup (passwords are stored as SHA-256 hashes)
-- 3 interface languages: English, Hindi, Punjabi
-- Voice: questions are read aloud automatically, and answers can be spoken using the mic
-- Home dashboard with career readiness progress and quick access to every module
+- Email and password login with Supabase Auth. Passwords are hashed by Supabase and cannot be read by anyone, including the app owner.
+- Private data. Row Level Security in the database lets every user see only their own saved results.
+- Nothing is saved automatically. Results are stored only when you click Save to my history.
+- The resume file and its text are never stored, and interview answers you type are not stored.
+- Interface languages: English, Hindi and Punjabi. Buttons and labels come from a pre-translated file (translations.json). New text is translated at run time.
+- Voice: questions are read aloud and answers can be spoken with the mic. The mic feature needs a local computer with a microphone.
+- AI provider chain: Groq first, Google Gemini as the fallback. If one fails or hits a limit, the next one answers.
+- Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
-## Tech Stack
+## Architecture
+Browser -> Streamlit app (app.py)
+|-- Supabase: login (Auth) + saved_results table with Row Level Security
+|-- llm_client.py: Groq -> Gemini fallback
+|-- translations.json (pre-translated UI) + run-time translation fallback
+`-- Rule-based modules (resume match, skill gap, readiness score), no AI cost
+## Tech stack
 
-Python, Streamlit, pdfplumber, Google Gemini API, Google Translate, gTTS, SpeechRecognition
+Python, Streamlit, Supabase (Auth and Postgres), Groq API, Google Gemini API, pdfplumber, deep-translator, gTTS, SpeechRecognition.
 
-## Project Structure
-
-```
+## Project structure
 AI-Career-Copilot/
-|-- app.py                  # Main Streamlit app (login, navigation, all pages)
+|-- app.py # Main Streamlit app: login, pages, navigation
+|-- auth_client.py # Supabase sign up, sign in and sign out (one client per user session)
+|-- history_store.py # Save, list and delete saved results
+|-- translations.json # Pre-translated labels (Hindi, Punjabi)
+|-- build_translations.py # Rebuilds translations.json with the LLM
+|-- supabase_setup.sql # Database tables, security policies and functions
 |-- requirements.txt
-|-- resume_analyzer/        # Resume vs job description matching
-|-- skill_gap/              # Role-based skill gap and priorities
-|-- mock_interview_bot/     # Gemini-powered interview and feedback
-|-- career_insights/        # Overall readiness score
-`-- multilingual_layer/     # Translation, TTS, STT
-```
+|-- resume_analyzer/ # Resume vs job description matching
+|-- skill_gap/ # Role-based skill gap and priorities
+|-- mock_interview_bot/ # Interview questions, feedback, scoring, llm_client.py
+|-- career_insights/ # Overall readiness score
+`-- multilingual_layer/ # Translation, text-to-speech, speech-to-text
 
 ## Setup
 
 1. Clone the repo
-
-```
 git clone https://github.com/khushisingh916228-droid/AI-Career-Copilot.git
 cd AI-Career-Copilot
-```
 
-2. Create and activate a virtual environment
-
-```
+2. Create and activate a virtual environment (Python 3.10 or newer)
 python -m venv venv
 venv\Scripts\activate
-```
+
 
 3. Install dependencies
 
-```
 pip install -r requirements.txt
-```
 
-4. Add your Gemini API key. Create a file `mock_interview_bot/.env` with:
 
-```
-GEMINI_API_KEY=your_key_here
-```
+4. Create a free Supabase project, open its SQL Editor, and run the whole file supabase_setup.sql. Then, in Authentication, Sign In / Providers, turn off Confirm email while testing.
 
-5. Run the app
+5. Create the key files from the examples:
 
-```
+- Copy `.env.example` to `.env` and fill in SUPABASE_URL and SUPABASE_KEY (use the publishable key, never the secret key).
+- Copy `mock_interview_bot/.env.example` to `mock_interview_bot/.env` and fill in GROQ_API_KEY and GEMINI_API_KEY.
+
+6. Run the app
+
 streamlit run app.py
-```
 
-## Notes
 
-- `.env`, `users.json` and generated audio files are not committed to the repo.
-- The standalone version of the Resume Analyzer is available at https://github.com/khushisingh916228-droid/AI-Resume-Analyzer
+7. Optional: make yourself the admin by running this in the Supabase SQL Editor with your own login email:
+
+insert into public.app_admins (email) values ('your-email@example.com');
+
+
+Log out and log in again, and an Admin page appears in the sidebar.
+
+## Rebuilding the translations
+
+After adding new text that goes through tr("..."), run:
+
+python build_translations.py
+
+
+It translates only the labels that are missing from translations.json.
+
+## Known limitations
+
+- Free AI tiers have rate limits, so many users at the same moment can hit them. A per-user daily limit is planned.
+- The Speak (mic) button listens on the computer that runs the app, so it works for a local run, not for a hosted deployment.
+- Email confirmation is turned off for testing. Turn it on and set up an email service before a public launch.
+- The app has not been load tested or deployed to a public server yet.
+
+## Privacy
+
+See the Privacy Policy page inside the app. In short: the app stores your email, a hashed password and only the results you choose to save. You can delete any result, or your whole account, at any time.
 
 ## Author
 
-Khushi, B.Tech AI and ML, Khalsa College of Engineering & Technology, Amritsar
-
+Khushi, B.Tech AI and ML, Khalsa College of Engineering and Technology, Amritsar
