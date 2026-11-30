@@ -26,71 +26,89 @@ An AI-powered career platform that helps students and freshers check how ready t
 - Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
 ## Architecture
+
+~~~
 Browser -> Streamlit app (app.py)
-|-- Supabase: login (Auth) + saved_results table with Row Level Security
-|-- llm_client.py: Groq -> Gemini fallback
-|-- translations.json (pre-translated UI) + run-time translation fallback
-`-- Rule-based modules (resume match, skill gap, readiness score), no AI cost
+             |-- Supabase: login (Auth) + saved_results table with Row Level Security
+             |-- llm_client.py: Groq -> Gemini fallback
+             |-- translations.json (pre-translated UI) + run-time translation fallback
+             `-- Rule-based modules (resume match, skill gap, readiness score), no AI cost
+~~~
+
 ## Tech stack
 
 Python, Streamlit, Supabase (Auth and Postgres), Groq API, Google Gemini API, pdfplumber, deep-translator, gTTS, SpeechRecognition.
 
 ## Project structure
+
+~~~
 AI-Career-Copilot/
-|-- app.py # Main Streamlit app: login, pages, navigation
-|-- auth_client.py # Supabase sign up, sign in and sign out (one client per user session)
-|-- history_store.py # Save, list and delete saved results
-|-- translations.json # Pre-translated labels (Hindi, Punjabi)
-|-- build_translations.py # Rebuilds translations.json with the LLM
-|-- supabase_setup.sql # Database tables, security policies and functions
+|-- app.py                  # Main Streamlit app: login, pages, navigation
+|-- auth_client.py          # Supabase sign up, sign in and sign out (one client per user session)
+|-- history_store.py        # Save, list and delete saved results
+|-- translations.json       # Pre-translated labels (Hindi, Punjabi)
+|-- build_translations.py   # Rebuilds translations.json with the LLM
+|-- supabase_setup.sql      # Database tables, security policies and functions
 |-- requirements.txt
-|-- resume_analyzer/ # Resume vs job description matching
-|-- skill_gap/ # Role-based skill gap and priorities
-|-- mock_interview_bot/ # Interview questions, feedback, scoring, llm_client.py
-|-- career_insights/ # Overall readiness score
-`-- multilingual_layer/ # Translation, text-to-speech, speech-to-text
+|-- resume_analyzer/        # Resume vs job description matching
+|-- skill_gap/              # Role-based skill gap and priorities
+|-- mock_interview_bot/     # Interview questions, feedback, scoring, llm_client.py
+|-- career_insights/        # Overall readiness score
+`-- multilingual_layer/     # Translation, text-to-speech, speech-to-text
+~~~
 
 ## Setup
 
-1. Clone the repo
+**1. Clone the repo**
+
+~~~
 git clone https://github.com/khushisingh916228-droid/AI-Career-Copilot.git
 cd AI-Career-Copilot
+~~~
 
-2. Create and activate a virtual environment (Python 3.10 or newer)
+**2. Create and activate a virtual environment (Python 3.10 or newer)**
+
+~~~
 python -m venv venv
 venv\Scripts\activate
+~~~
 
+**3. Install dependencies**
 
-3. Install dependencies
-
+~~~
 pip install -r requirements.txt
+~~~
 
+**4. Set up Supabase**
 
-4. Create a free Supabase project, open its SQL Editor, and run the whole file supabase_setup.sql. Then, in Authentication, Sign In / Providers, turn off Confirm email while testing.
+Create a free Supabase project, open its SQL Editor and run the whole file `supabase_setup.sql`. Then, in Authentication, Sign In / Providers, turn off Confirm email while testing.
 
-5. Create the key files from the examples:
+**5. Create the key files from the examples**
 
 - Copy `.env.example` to `.env` and fill in SUPABASE_URL and SUPABASE_KEY (use the publishable key, never the secret key).
 - Copy `mock_interview_bot/.env.example` to `mock_interview_bot/.env` and fill in GROQ_API_KEY and GEMINI_API_KEY.
 
-6. Run the app
+**6. Run the app**
 
+~~~
 streamlit run app.py
+~~~
 
+**7. Optional: make yourself the admin**
 
-7. Optional: make yourself the admin by running this in the Supabase SQL Editor with your own login email:
+Run this in the Supabase SQL Editor with your own login email, then log out and log in again. An Admin page appears in the sidebar.
 
+~~~
 insert into public.app_admins (email) values ('your-email@example.com');
-
-
-Log out and log in again, and an Admin page appears in the sidebar.
+~~~
 
 ## Rebuilding the translations
 
 After adding new text that goes through tr("..."), run:
 
+~~~
 python build_translations.py
-
+~~~
 
 It translates only the labels that are missing from translations.json.
 
