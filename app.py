@@ -466,6 +466,37 @@ elif page == "interview":
     load_dotenv(os.path.join("mock_interview_bot", ".env"))
     mib_main = load_module("mib_main", os.path.join("mock_interview_bot", "main.py"))
 
+    # ---- Daily AI limit per user. It is counted in the database, so refresh or logout cannot reset it ----
+    AI_DAILY_LIMIT = 40  # keep in sync with daily_limit inside the SQL functions use_ai_call() and ai_calls_left()
+    _ai_client = st.session_state.get("sb_client")
+    _is_admin = st.session_state.get("is_admin", False)
+
+    if not _is_admin:
+        try:
+            _left = int(_ai_client.rpc("ai_calls_left").execute().data)
+        except Exception as _e:
+            print("AI limit check failed:", _e)
+            _left = AI_DAILY_LIMIT
+        if _left <= 0:
+            st.warning(tr("You have used all of today's AI interview calls. Please come back tomorrow.", current_lang))
+            st.stop()
+        st.caption(f"{tr('AI calls left today', current_lang)}: {_left}")
+
+    _orig_safe_generate = mib_main.safe_generate
+
+    def _limited_safe_generate(prompt):
+        if not _is_admin:
+            try:
+                allowed = bool(_ai_client.rpc("use_ai_call").execute().data)
+            except Exception as _e:
+                print("AI usage count failed:", _e)
+                allowed = True  # if the usage check itself fails, do not block the user
+            if not allowed:
+                return "The daily AI limit has been reached. Please come back tomorrow."
+        return _orig_safe_generate(prompt)
+
+    mib_main.safe_generate = _limited_safe_generate
+
     interview_mode = st.radio(
         tr("Choose Interview Type:", current_lang),
         [

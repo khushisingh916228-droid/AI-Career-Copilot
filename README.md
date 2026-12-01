@@ -23,6 +23,7 @@ An AI-powered career platform that helps students and freshers check how ready t
 - Interface languages: English, Hindi and Punjabi. Buttons and labels come from a pre-translated file (translations.json). New text is translated at run time.
 - Voice: questions are read aloud and answers can be spoken with the mic. The mic feature needs a local computer with a microphone.
 - AI provider chain: Groq first, Google Gemini as the fallback. If one fails or hits a limit, the next one answers.
+- Per-user daily AI limit (40 calls) counted in the database, so refreshing or logging out cannot reset it.
 - Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
 ## Architecture
@@ -114,7 +115,7 @@ It translates only the labels that are missing from translations.json.
 
 ## Known limitations
 
-- Free AI tiers have rate limits, so many users at the same moment can hit them. A per-user daily limit is planned.
+- Free AI tiers have rate limits, so many users at the same moment can still hit them. Every user except the admin is limited to 40 Mock Interview AI calls per day to protect the shared quota.
 - The Speak (mic) button listens on the computer that runs the app, so it works for a local run, not for a hosted deployment.
 - Email confirmation is turned off for testing. Turn it on and set up an email service before a public launch.
 - The app has not been load tested or deployed to a public server yet.

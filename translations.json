@@ -145,7 +145,9 @@
   "Your choices": "आपके विकल्प",
   "Your email address and password. The password is hashed by our login provider (Supabase), so nobody, including the app owner, can read it.": "आपका ईमेल पता और पासवर्ड। पासवर्ड हमारे लॉगिन प्रदाता (Supabase) द्वारा हैश किया जाता है, इसलिए कोई भी, ऐप मालिक सहित, इसे पढ़ नहीं सकता।",
   "Your resume file or its text.": "आपकी रिज़्यूमे फ़ाइल या उसका टेक्स्ट।",
-  "Your resume is analysed inside this app and is not sent to these services.": "आपका रिज़्यूमे इस ऐप के भीतर विश्लेषित किया जाता है और इन सेवाओं को नहीं भेजा जाता।"
+  "Your resume is analysed inside this app and is not sent to these services.": "आपका रिज़्यूमे इस ऐप के भीतर विश्लेषित किया जाता है और इन सेवाओं को नहीं भेजा जाता।",
+  "AI calls left today": "आज बचे AI कॉल",
+  "You have used all of today's AI interview calls. Please come back tomorrow.": "आपने आज के सभी AI इंटरव्यू कॉल उपयोग कर लिए हैं। कृपया कल फिर आएँ।"
  },
  "pa": {
   "A combined summary of all your modules — see how ready you are.": "ਤੁਹਾਡੇ ਸਾਰੇ ਮੋਡੀਊਲਾਂ ਦਾ ਇਕੱਠਾ ਸਾਰ — ਦੇਖੋ ਤੁਸੀਂ ਕਿੰਨੇ ਤਿਆਰ ਹੋ।",
@@ -293,6 +295,8 @@
   "Your choices": "ਤੁਹਾਡੇ ਚੋਣਾਂ",
   "Your email address and password. The password is hashed by our login provider (Supabase), so nobody, including the app owner, can read it.": "ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਤੇ ਪਾਸਵਰਡ। ਪਾਸਵਰਡ ਨੂੰ ਸਾਡੇ ਲਾਗਇਨ ਪ੍ਰਦਾਤਾ (Supabase) ਦੁਆਰਾ ਹੈਸ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਕੋਈ ਵੀ, ਐਪ ਮਾਲਿਕ ਸਮੇਤ, ਇਸ ਨੂੰ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ।",
   "Your resume file or its text.": "ਤੁਹਾਡੀ ਰੈਜ਼ਿਊ ਫਾਈਲ ਜਾਂ ਇਸਦਾ ਟੈਕਸਟ।",
-  "Your resume is analysed inside this app and is not sent to these services.": "ਤੁਹਾਡੀ ਰੈਜ਼ਿਊ ਇਸ ਐਪ ਦੇ ਅੰਦਰ ਵਿਸ਼ਲੇਸ਼ਿਤ ਹੁੰਦੀ ਹੈ ਅਤੇ ਇਹ ਸੇਵਾਵਾਂ ਨੂੰ ਨਹੀਂ ਭੇਜੀ ਜਾਂਦੀ।"
+  "Your resume is analysed inside this app and is not sent to these services.": "ਤੁਹਾਡੀ ਰੈਜ਼ਿਊ ਇਸ ਐਪ ਦੇ ਅੰਦਰ ਵਿਸ਼ਲੇਸ਼ਿਤ ਹੁੰਦੀ ਹੈ ਅਤੇ ਇਹ ਸੇਵਾਵਾਂ ਨੂੰ ਨਹੀਂ ਭੇਜੀ ਜਾਂਦੀ।",
+  "AI calls left today": "ਅੱਜ AI ਕਾਲਾਂ ਬਚੀਆਂ ਹਨ",
+  "You have used all of today's AI interview calls. Please come back tomorrow.": "ਤੁਸੀਂ ਅੱਜ ਦੀਆਂ ਸਾਰੀਆਂ AI ਇੰਟਰਵਿਊ ਕਾਲਾਂ ਵਰਤ ਲੀਆਂ ਹਨ। ਕਿਰਪਾ ਕਰਕੇ ਕੱਲ੍ਹ ਵਾਪਸ ਆਓ।"
  }
 }

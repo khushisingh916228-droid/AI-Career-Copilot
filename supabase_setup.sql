@@ -98,3 +98,70 @@ grant execute on function public.admin_user_stats() to authenticated;
 
 -- 4) Make yourself the admin (use your own login email):
 -- insert into public.app_admins (email) values ('your-email@example.com');
+
+-- 5) Daily AI limit per user (Mock Interview AI calls).
+-- The limit lives inside these two functions (daily_limit). Change it here if you want another number.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  calls integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+-- no policies on purpose: only the functions below can read or write this table
+
+create or replace function public.use_ai_call()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  daily_limit constant integer := 40;
+  today date := (now() at time zone 'utc')::date;
+  new_count integer;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+
+  insert into public.ai_usage (user_id, day, calls)
+  values (auth.uid(), today, 0)
+  on conflict (user_id, day) do nothing;
+
+  update public.ai_usage
+     set calls = calls + 1
+   where user_id = auth.uid() and day = today and calls < daily_limit
+  returning calls into new_count;
+
+  return new_count is not null;
+end;
+$$;
+
+create or replace function public.ai_calls_left()
+returns integer
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  daily_limit constant integer := 40;
+  used integer;
+begin
+  if auth.uid() is null then
+    return 0;
+  end if;
+
+  select calls into used
+    from public.ai_usage
+   where user_id = auth.uid() and day = (now() at time zone 'utc')::date;
+
+  return greatest(daily_limit - coalesce(used, 0), 0);
+end;
+$$;
+
+revoke all on function public.use_ai_call() from public, anon;
+revoke all on function public.ai_calls_left() from public, anon;
+grant execute on function public.use_ai_call() to authenticated;
+grant execute on function public.ai_calls_left() to authenticated;
