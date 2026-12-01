@@ -11,6 +11,8 @@ import auth_client
 
 PER_COMBO = 3          # questions to store for every skill and level
 LEVELS = ["easy", "medium", "hard"]
+FOCUS = ["core concepts", "real-world use case", "common mistakes", "tools and best practices", "trade-offs and edge cases"]
+import re
 PAUSE = 6              # seconds between AI calls, to stay under the free per-minute token limit
 
 
@@ -50,11 +52,14 @@ def login():
 client = login()
 
 have = {}
-rows = client.table("question_bank").select("skill,level").limit(2000).execute().data or []
+rows = client.table("question_bank").select("skill,level,question").limit(2000).execute().data or []
 for r in rows:
     key = (r["skill"], r["level"])
     have[key] = have.get(key, 0) + 1
 print("questions already stored:", len(rows))
+seen = {}
+for r in rows:
+    seen.setdefault((r["skill"], r["level"]), set()).add(re.sub(r"[^a-z0-9]", "", r["question"].lower())[:30])
 
 made = 0
 for skill in skills:
@@ -63,15 +68,22 @@ for skill in skills:
         for _ in range(max(need, 0)):
             q = None
             for attempt in range(3):
-                candidate = mib.generate_skill_based_question(skill, "", level)
-                if candidate and "\u26a0" not in candidate[:4] and 15 < len(candidate) < 500:
-                    q = candidate.strip()
+                focus = FOCUS[have.get((skill, level), 0) % len(FOCUS)]
+                candidate = mib.generate_skill_based_question(skill + " (focus: " + focus + ")", "", level)
+                if candidate and "\u26a0" not in candidate[:4] and 15 < len(candidate) < 1200:
+                    q = candidate.strip().replace("\u202f", " ").replace("\u2011", "-")
                     break
+                print("  rejected, length", len(candidate or ""), "->", repr((candidate or "")[:200]))
                 print("  AI busy or failed, waiting 60 seconds...")
                 time.sleep(60)
             if q is None:
                 print("Stopped: the AI is not available right now. Run this script again later, it continues where it stopped.")
                 sys.exit(0)
+            key = re.sub(r"[^a-z0-9]", "", q.lower())[:30]
+            if key in seen.setdefault((skill, level), set()):
+                print("  duplicate, skipped:", q[:50])
+                continue
+            seen[(skill, level)].add(key)
             row = {"skill": skill, "level": level, "question": q}
             try:
                 client.table("question_bank").insert(row).execute()
