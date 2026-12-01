@@ -24,6 +24,7 @@ An AI-powered career platform that helps students and freshers check how ready t
 - Voice: questions are read aloud and answers can be spoken with the mic. The mic feature needs a local computer with a microphone.
 - AI provider chain: Groq first, Google Gemini as the fallback. If one fails or hits a limit, the next one answers.
 - Per-user daily AI limit (40 calls) counted in the database, so refreshing or logging out cannot reset it.
+- Interview questions for skills come from a stored question bank when available, so fewer AI calls are used.
 - Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
 ## Architecture
@@ -102,6 +103,10 @@ Run this in the Supabase SQL Editor with your own login email, then log out and 
 ~~~
 insert into public.app_admins (email) values ('your-email@example.com');
 ~~~
+
+## Question bank (optional, admin only)
+
+After running the SQL file, log in as the admin account and run `python build_question_bank.py`. It stores a few interview questions for every skill and level in Supabase. The Personalized interview reads from this bank first and calls the AI only when a question is missing. The script can be stopped and run again, it continues where it stopped.
 
 ## Rebuilding the translations
 

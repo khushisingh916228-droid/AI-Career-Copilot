@@ -497,6 +497,31 @@ elif page == "interview":
 
     mib_main.safe_generate = _limited_safe_generate
 
+    # ---- Question bank: serve a stored question first (no AI call), fall back to the AI ----
+    _orig_skill_q = mib_main.generate_skill_based_question
+
+    def _banked_skill_question(skill, role="", difficulty="medium"):
+        try:
+            import random as _random
+            rows = (
+                _ai_client.table("question_bank")
+                .select("question")
+                .eq("skill", str(skill).strip().lower())
+                .eq("level", str(difficulty).strip().lower())
+                .execute()
+                .data
+                or []
+            )
+            used = {it.get("question") for it in st.session_state.get("queue_answers", [])}
+            fresh = [r["question"] for r in rows if r["question"] not in used]
+            if fresh:
+                return _random.choice(fresh)
+        except Exception as _e:
+            print("Question bank lookup failed:", _e)
+        return _orig_skill_q(skill, role, difficulty)
+
+    mib_main.generate_skill_based_question = _banked_skill_question
+
     interview_mode = st.radio(
         tr("Choose Interview Type:", current_lang),
         [

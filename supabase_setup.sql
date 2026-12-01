@@ -165,3 +165,32 @@ revoke all on function public.use_ai_call() from public, anon;
 revoke all on function public.ai_calls_left() from public, anon;
 grant execute on function public.use_ai_call() to authenticated;
 grant execute on function public.ai_calls_left() to authenticated;
+
+-- 6) Question bank: stored interview questions per skill and level.
+-- Every logged-in user can read. Only the admin can add or delete.
+create table if not exists public.question_bank (
+  id uuid primary key default gen_random_uuid(),
+  skill text not null,
+  level text not null check (level in ('easy', 'medium', 'hard')),
+  question text not null,
+  created_at timestamptz not null default now(),
+  unique (skill, level, question)
+);
+alter table public.question_bank enable row level security;
+
+drop policy if exists "logged in users read questions" on public.question_bank;
+create policy "logged in users read questions"
+  on public.question_bank for select to authenticated
+  using (true);
+
+drop policy if exists "admin adds questions" on public.question_bank;
+create policy "admin adds questions"
+  on public.question_bank for insert to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "admin deletes questions" on public.question_bank;
+create policy "admin deletes questions"
+  on public.question_bank for delete to authenticated
+  using (public.is_admin());
+
+grant select, insert, delete on public.question_bank to authenticated;

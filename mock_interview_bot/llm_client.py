@@ -18,15 +18,24 @@ def _ask_groq(prompt, system, temperature):
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
 
-    r = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {key}"},
-        json={"model": GROQ_MODEL, "messages": messages, "temperature": temperature},
-        timeout=30,
-    )
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {key}"}
+    payload = {
+        "model": GROQ_MODEL,
+        "messages": messages,
+        "temperature": temperature,
+        "reasoning_effort": "low",  # fewer hidden reasoning tokens, so the free quota lasts longer
+    }
+    r = requests.post(url, headers=headers, json=payload, timeout=30)
+    if r.status_code == 400:
+        # the model may not accept reasoning_effort: retry once without it
+        payload.pop("reasoning_effort", None)
+        r = requests.post(url, headers=headers, json=payload, timeout=30)
     if r.status_code != 200:
         raise RuntimeError(f"Groq status {r.status_code}")
-    return r.json()["choices"][0]["message"]["content"].strip()
+    data = r.json()
+    print("[llm] groq tokens used:", (data.get("usage") or {}).get("total_tokens"))
+    return data["choices"][0]["message"]["content"].strip()
 
 
 def _ask_gemini(prompt, system, temperature):
