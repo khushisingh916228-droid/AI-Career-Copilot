@@ -209,6 +209,8 @@ def speak_button(text, lang, key):
         except Exception:
             st.warning("Audio is not available for this language yet.")
 
+_RUN_AUDIO = {"played": False}  # resets on every Streamlit rerun, so only one audio autoplays per run
+
 def auto_speak(text, lang, unique_key):
     """
     Speaks automatically like Ira (autoplay), no button click needed.
@@ -222,7 +224,9 @@ def auto_speak(text, lang, unique_key):
             audio_file = ml_main.text_to_speech(text, lang)
             if audio_file:
                 audio_bytes = _read_and_delete(audio_file)
-                st.audio(audio_bytes, format="audio/mp3", autoplay=True)
+                _first = not _RUN_AUDIO["played"]
+                st.audio(audio_bytes, format="audio/mp3", autoplay=_first)
+                _RUN_AUDIO["played"] = True
         except Exception:
             pass
         st.session_state.auto_played.add(unique_key)
@@ -515,9 +519,11 @@ elif page == "interview":
             used = {it.get("question") for it in st.session_state.get("queue_answers", [])}
             fresh = [r["question"] for r in rows if r["question"] not in used]
             if fresh:
+                print("[bank] served from question bank:", skill, difficulty)
                 return _random.choice(fresh)
         except Exception as _e:
             print("Question bank lookup failed:", _e)
+        print("[bank] not in bank, asking AI:", skill, difficulty)
         return _orig_skill_q(skill, role, difficulty)
 
     mib_main.generate_skill_based_question = _banked_skill_question
