@@ -134,3 +134,19 @@ if __name__ == "__main__":
     spoken_text = speech_to_text()
     print("Tumne bola:")
     print(spoken_text)
+
+
+def speech_from_audio(audio_bytes, language="en-IN"):
+    """Converts audio recorded in the browser (WAV bytes) to text. Works online, no PyAudio needed."""
+    import io
+    try:
+        recognizer = sr.Recognizer()
+        with sr.AudioFile(io.BytesIO(audio_bytes)) as source:
+            audio = recognizer.record(source)
+        return recognizer.recognize_google(audio, language=language)
+    except sr.UnknownValueError:
+        return "Could not understand, please speak again."
+    except sr.RequestError:
+        return "Please check your internet connection."
+    except Exception as e:
+        return f"There was a problem with the microphone: {str(e)[:100]}"

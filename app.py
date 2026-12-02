@@ -256,30 +256,32 @@ MIC_LANG = {
 }
 
 def mic_text_area(label, key, lang, placeholder=""):
-    """Text area where you can type OR speak into the mic. A mic error never crashes the app."""
+    """Text area where you can type OR record your voice in the browser. A mic error never crashes the app."""
     if key not in st.session_state:
         st.session_state[key] = ""
 
-    col1, col2 = st.columns([5, 1])
-    with col2:
-        st.write("")
-        st.write("")
-        if st.button("🎤 Speak", key=f"{key}_mic_btn"):
-            try:
-                with st.spinner(tr("Listening... speak now", lang)):
-                    spoken = ml_main.speech_to_text(MIC_LANG.get(lang, "en-IN"))
+    with st.expander("\U0001F3A4 Record your answer (optional)"):
+        audio = st.audio_input("Record", key=f"{key}_audio", label_visibility="collapsed")
+        if audio is not None:
+            data = audio.getvalue()
+            sig = (len(data), hash(data))
+            if st.session_state.get(f"{key}_last_audio") != sig:
+                st.session_state[f"{key}_last_audio"] = sig
+                try:
+                    with st.spinner(tr("Listening... speak now", lang)):
+                        spoken = ml_main.speech_from_audio(data, MIC_LANG.get(lang, "en-IN"))
+                    error_phrases = ["Could not understand", "your internet connection", "problem with the microphone"]
+                    if spoken and not any(p in spoken for p in error_phrases):
+                        st.session_state[key] = spoken
+                        st.rerun()
+                    elif spoken:
+                        st.warning(spoken)
+                except st.errors.StreamlitAPIException:
+                    raise
+                except Exception:
+                    st.warning(tr("Couldn't understand the mic input. You can type instead.", lang))
 
-                error_phrases = ["Could not understand", "your internet connection", "Microphone not connected", "problem with the microphone"]
-                if spoken and not any(p in spoken for p in error_phrases):
-                    st.session_state[key] = spoken
-                    st.rerun()
-                elif spoken:
-                    st.warning(spoken)
-            except Exception:
-                st.warning(tr("Couldn't understand the mic input. You can type instead.", lang))
-    with col1:
-        value = st.text_area(label, key=key, placeholder=placeholder)
-    return value
+    return st.text_area(label, key=key, placeholder=placeholder)
 
 # ---------- SIDEBAR ----------
 st.sidebar.title(t("app_title"))
