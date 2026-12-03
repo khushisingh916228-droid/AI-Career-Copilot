@@ -255,6 +255,21 @@ MIC_LANG = {
     "te": "te-IN", "kn": "kn-IN", "ml": "ml-IN", "ur": "ur-IN",
 }
 
+def log_event(kind, module, detail=""):
+    """Writes a short error/usage event for the logged-in user. Never stores answers or resumes and never crashes the app."""
+    try:
+        client = st.session_state.get("sb_client")
+        if client is None:
+            return
+        client.table("app_events").insert({
+            "kind": kind,
+            "module": module,
+            "detail": str(detail)[:300],
+        }).execute()
+    except Exception as _e:
+        print("log_event failed:", _e)
+
+
 def mic_text_area(label, key, lang, placeholder=""):
     """Text area where you can type OR record your voice in the browser. A mic error never crashes the app."""
     if key not in st.session_state:
@@ -275,10 +290,12 @@ def mic_text_area(label, key, lang, placeholder=""):
                         st.session_state[key] = spoken
                         st.rerun()
                     elif spoken:
+                        log_event("error", "mic", spoken)
                         st.warning(spoken)
                 except st.errors.StreamlitAPIException:
                     raise
                 except Exception:
+                    log_event("error", "mic", "mic input raised an exception")
                     st.warning(tr("Couldn't understand the mic input. You can type instead.", lang))
 
     return st.text_area(label, key=key, placeholder=placeholder)
@@ -498,8 +515,12 @@ elif page == "interview":
                 print("AI usage count failed:", _e)
                 allowed = True  # if the usage check itself fails, do not block the user
             if not allowed:
+                log_event("event", "ai", "daily AI limit reached")
                 return "The daily AI limit has been reached. Please come back tomorrow."
-        return _orig_safe_generate(prompt)
+        _result = _orig_safe_generate(prompt)
+        if isinstance(_result, str) and "\u26a0" in _result[:4]:
+            log_event("error", "ai", "AI call failed or all providers busy")
+        return _result
 
     mib_main.safe_generate = _limited_safe_generate
 
@@ -1224,5 +1245,65 @@ elif page == "admin":
     st.dataframe(table, use_container_width=True, hide_index=True)
     st.caption("Passwords are hashed by the login provider, so nobody, including the app owner, can read them. The Password column is only a mask.")
     st.caption("Logged in counts use each user's last password login time. The exact number of people online right now is not available.")
+    st.subheader("Problems and usage events")
+    st.caption("Only short error messages are stored here, never answers or resumes.")
+    try:
+        _ev = (
+            st.session_state["sb_client"].table("app_events")
+            .select("user_id,kind,module,detail,created_at")
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+            .data
+            or []
+        )
+    except Exception:
+        _ev = []
+        st.error("Could not load events.")
+
+    _email_by_id = {}
+    for r in admin_rows:
+        _uid = r.get("id") or r.get("user_id")
+        if _uid:
+            _email_by_id[str(_uid)] = r.get("email")
+
+    def _who(uid):
+        return _email_by_id.get(str(uid)) or ("user " + str(uid)[:8])
+
+    _day_ago = now_utc - timedelta(hours=24)
+    _errs = [e for e in _ev if e.get("kind") == "error"]
+    _errs_24h = [e for e in _errs if (_parse_ts(e.get("created_at")) or _day_ago) > _day_ago]
+
+    e1, e2, e3 = st.columns(3)
+    e1.metric("Errors, last 24 hours", len(_errs_24h))
+    e2.metric("Users with errors (24h)", len({e.get("user_id") for e in _errs_24h}))
+    e3.metric("Events logged (latest 300)", len(_ev))
+
+    if _errs:
+        _per_user = {}
+        for e in _errs:
+            k = (_who(e.get("user_id")), e.get("module"))
+            _per_user[k] = _per_user.get(k, 0) + 1
+        st.write("Errors per user and module")
+        st.dataframe(
+            [{"User": k[0], "Module": k[1], "Errors": v} for k, v in sorted(_per_user.items(), key=lambda x: -x[1])],
+            use_container_width=True, hide_index=True,
+        )
+    else:
+        st.success("No errors logged yet.")
+
+    st.write("Latest events")
+    _rows = []
+    for e in _ev[:50]:
+        _t = _parse_ts(e.get("created_at"))
+        _rows.append({
+            "When (UTC)": _t.strftime("%Y-%m-%d %H:%M") if _t else "-",
+            "User": _who(e.get("user_id")),
+            "Type": e.get("kind"),
+            "Module": e.get("module"),
+            "Detail": e.get("detail"),
+        })
+    st.dataframe(_rows, use_container_width=True, hide_index=True)
+
     if st.button("Refresh", key="admin_refresh"):
         st.rerun()

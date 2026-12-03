@@ -194,3 +194,27 @@ create policy "admin deletes questions"
   using (public.is_admin());
 
 grant select, insert, delete on public.question_bank to authenticated;
+
+
+-- 7) App events: short error and usage events per user, readable only by the admin.
+create table if not exists public.app_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid(),
+  kind text not null check (kind in ('error', 'event')),
+  module text,
+  detail text check (char_length(detail) <= 300),
+  created_at timestamptz not null default now()
+);
+alter table public.app_events enable row level security;
+
+drop policy if exists "users add own events" on public.app_events;
+create policy "users add own events"
+  on public.app_events for insert to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists "admin reads events" on public.app_events;
+create policy "admin reads events"
+  on public.app_events for select to authenticated
+  using (public.is_admin());
+
+grant select, insert on public.app_events to authenticated;
