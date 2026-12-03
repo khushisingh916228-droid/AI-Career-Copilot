@@ -200,7 +200,7 @@ grant select, insert, delete on public.question_bank to authenticated;
 -- 7) App events: short error and usage events per user, readable only by the admin.
 create table if not exists public.app_events (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   kind text not null check (kind in ('error', 'event')),
   module text,
   detail text check (char_length(detail) <= 300),
