@@ -74,24 +74,25 @@ as $$
   );
 $$;
 
-create or replace function public.admin_user_stats()
-returns table (email text, created_at timestamptz, last_sign_in_at timestamptz)
-language plpgsql
-security definer
-set search_path = ''
-as $$
+drop function if exists public.admin_user_stats();
+
+create function public.admin_user_stats()
+ returns table(id uuid, email text, created_at timestamptz, last_sign_in_at timestamptz)
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
 begin
   if not public.is_admin() then
     raise exception 'Not allowed';
   end if;
   return query
-    select u.email::text, u.created_at, u.last_sign_in_at
+    select u.id, u.email::text, u.created_at, u.last_sign_in_at
     from auth.users u
     order by u.created_at desc;
 end;
-$$;
+$function$;
 
-revoke all on function public.is_admin() from public, anon;
 revoke all on function public.admin_user_stats() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.admin_user_stats() to authenticated;
