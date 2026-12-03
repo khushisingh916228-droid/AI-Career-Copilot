@@ -2,6 +2,12 @@
 
 An AI-powered career platform that helps students and freshers check how ready they are for a job. It combines resume analysis, skill gap detection, mock interviews and one combined readiness score. The app interface works in English, Hindi and Punjabi, and each user has a private account.
 
+## Live demo
+
+https://ai-career-copilot-8lfgqhknjmhbyqn5di6ib2.streamlit.app/
+
+The app runs on a free server, so it may take a minute to wake up after a quiet period.
+
 ## Modules
 
 | Module | What it does |
@@ -21,10 +27,11 @@ An AI-powered career platform that helps students and freshers check how ready t
 - Nothing is saved automatically. Results are stored only when you click Save to my history.
 - The resume file and its text are never stored, and interview answers you type are not stored.
 - Interface languages: English, Hindi and Punjabi. Buttons and labels come from a pre-translated file (translations.json). New text is translated at run time.
-- Voice: questions are read aloud and answers can be spoken with the mic. The mic feature needs a local computer with a microphone.
+- Voice: questions are read aloud, and answers can be recorded with the browser microphone (Record your answer) and converted to text. Microphone permission is needed.
 - AI provider chain: Groq first, Google Gemini as the fallback. If one fails or hits a limit, the next one answers.
 - Per-user daily AI limit (40 calls) counted in the database, so refreshing or logging out cannot reset it.
 - Interview questions for skills come from a stored question bank when available, so fewer AI calls are used.
+- Admin page with user counts and a Problems view of short error and usage events per user. Answers and resumes are never logged.
 - Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
 ## Architecture
@@ -118,16 +125,22 @@ python build_translations.py
 
 It translates only the labels that are missing from translations.json.
 
+## Deployment
+
+- Hosted on Streamlit Community Cloud with Python 3.11.
+- The secrets SUPABASE_URL, SUPABASE_KEY, GROQ_API_KEY and GEMINI_API_KEY are set in the app settings on Streamlit Cloud and are never committed to the repository.
+- Every push to the main branch redeploys the app automatically.
+
 ## Known limitations
 
 - Free AI tiers have rate limits, so many users at the same moment can still hit them. Every user except the admin is limited to 40 Mock Interview AI calls per day to protect the shared quota.
-- The Speak (mic) button listens on the computer that runs the app, so it works for a local run, not for a hosted deployment.
+- Voice input uses Google speech recognition, so it needs an internet connection and clear speech. Very short or noisy recordings may not be understood, and the user can always type the answer instead.
 - Email confirmation is turned off for testing. Turn it on and set up an email service before a public launch.
-- The app has not been load tested or deployed to a public server yet.
+- The app is hosted on Streamlit Community Cloud's free tier and has not been load tested. Roughly 5-10 simultaneous users is a realistic limit because the free resources and the AI quota are shared.
 
 ## Privacy
 
-See the Privacy Policy page inside the app. In short: the app stores your email, a hashed password and only the results you choose to save. You can delete any result, or your whole account, at any time.
+See the Privacy Policy page inside the app. In short: the app stores your email, a hashed password and only the results you choose to save, plus short error and usage events (for example that the microphone or an AI call failed), which never contain your answers or resume and are visible only to the admin. You can delete any result, or your whole account, at any time; deleting the account also removes these events.
 
 ## Author
 
