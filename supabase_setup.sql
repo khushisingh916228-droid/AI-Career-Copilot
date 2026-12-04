@@ -219,3 +219,28 @@ create policy "admin reads events"
   using (public.is_admin());
 
 grant select, insert on public.app_events to authenticated;
+
+-- 8) Admin password reset: lets the admin set a temporary password for a user who forgot it.
+create or replace function public.admin_reset_password(target_email text, new_password text)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Not allowed';
+  end if;
+  if char_length(new_password) < 8 then
+    raise exception 'Password too short';
+  end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf')),
+         updated_at = now()
+   where lower(email) = lower(target_email);
+  return found;
+end;
+$$;
+
+revoke all on function public.admin_reset_password(text, text) from public, anon;
+grant execute on function public.admin_reset_password(text, text) to authenticated;

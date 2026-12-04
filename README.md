@@ -32,6 +32,7 @@ The app runs on a free server, so it may take a minute to wake up after a quiet 
 - Per-user daily AI limit (40 calls) counted in the database, so refreshing or logging out cannot reset it.
 - Interview questions for skills come from a stored question bank when available, so fewer AI calls are used.
 - Admin page with user counts and a Problems view of short error and usage events per user. Answers and resumes are never logged.
+- Forgot password: the user gets a one-time 6-digit code by email and sets a new password with it. The admin can also set a temporary password for a user from the Admin page.
 - Interview difficulty adapts to your scores, and the score is read from Ira's feedback automatically.
 
 ## Architecture
@@ -136,6 +137,7 @@ It translates only the labels that are missing from translations.json.
 - Free AI tiers have rate limits, so many users at the same moment can still hit them. Every user except the admin is limited to 40 Mock Interview AI calls per day to protect the shared quota.
 - Voice input uses Google speech recognition, so it needs an internet connection and clear speech. Very short or noisy recordings may not be understood, and the user can always type the answer instead.
 - Email confirmation is turned off for testing. Turn it on and set up an email service before a public launch.
+- Password reset emails are sent through a Gmail account (App Password) and may land in the spam folder. Gmail and Supabase email limits apply, so a real launch needs a proper email service and domain.
 - The app is hosted on Streamlit Community Cloud's free tier and has not been load tested. Roughly 5-10 simultaneous users is a realistic limit because the free resources and the AI quota are shared.
 
 ## Privacy
