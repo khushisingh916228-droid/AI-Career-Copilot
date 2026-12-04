@@ -52,3 +52,35 @@ def sign_out(client):
         client.auth.sign_out()
     except Exception:
         pass
+
+
+def send_reset_code(email):
+    """Sends a 6-digit reset code to the email. Returns (ok, message). Does not reveal whether the email exists."""
+    client = new_client()
+    try:
+        client.auth.reset_password_for_email(email)
+        return True, "If this email is registered, a 6-digit code has been sent. Check your inbox and spam folder."
+    except Exception as e:
+        return False, _friendly(e)
+
+
+def reset_password_with_code(email, code, new_password):
+    """Checks the code, sets the new password and signs out. Returns (ok, message)."""
+    client = new_client()
+    try:
+        client.auth.verify_otp({"email": email, "token": code, "type": "recovery"})
+    except Exception as e:
+        if "rate limit" in str(e).lower():
+            return False, _friendly(e)
+        return False, "The code is wrong or has expired. Please request a new code."
+    try:
+        client.auth.update_user({"password": new_password})
+    except Exception as e:
+        if "different from the old" in str(e).lower():
+            return False, "Please choose a password that is different from your old one."
+        return False, _friendly(e)
+    try:
+        client.auth.sign_out()
+    except Exception:
+        pass
+    return True, "Password updated. You can log in now."
