@@ -1,3 +1,4 @@
+import re
 import pdfplumber
 
 skills_list = [
@@ -30,11 +31,18 @@ def extract_text_from_pdf(pdf_path):
     except Exception:
         return ""
 
+# Short names are matched as whole words, so that for example oop does not match loop.
+WHOLE_WORD_SKILLS = {"oop", "etl", "iot"}
+
+
 def extract_skills(text, skills_list):
     text_lower = text.lower()
     found_skills = []
     for skill in skills_list:
-        if skill in text_lower:
+        if skill in WHOLE_WORD_SKILLS:
+            if re.search(r"(?<![a-z0-9])" + re.escape(skill) + r"(?![a-z0-9])", text_lower):
+                found_skills.append(skill)
+        elif skill in text_lower:
             found_skills.append(skill)
     return found_skills
 
@@ -77,6 +85,17 @@ def analyze_resume(pdf_path, jd_text):
     jd_skills = extract_skills(jd_text, skills_list)
     match_percentage, matched, missing = calculate_match(resume_skills, jd_skills)
     return match_percentage, matched, missing, resume_skills
+
+# Skills that roles in the Skill Gap module need, but that were missing from this list.
+EXTRA_SKILLS = [
+    "a/b testing", "algorithms", "automation testing", "blockchain", "ci/cd",
+    "data warehousing", "database management", "embedded systems", "etl", "flutter",
+    "google analytics", "iot", "kotlin", "langchain", "network security", "oop",
+    "opencv", "prototyping", "react native", "research", "rest api", "roadmap planning",
+    "selenium", "solidity", "troubleshooting", "user research", "wireframing",
+]
+skills_list = list(dict.fromkeys(list(skills_list) + EXTRA_SKILLS))
+
 
 if __name__ == "__main__":
     with open("data/job_description.txt", "r", encoding="utf-8") as file:
